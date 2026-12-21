@@ -66,10 +66,10 @@ export function reopens(allow: string, protectedPath: string): boolean {
 }
 
 /**
- * The pattern a crawler reads from a rule line: no comment, no outer spaces, and
+ * The value a crawler reads from a rule line: no comment, no outer spaces, and
  * no needless percent-encoding ("%61" is "a").
  */
-function effective(pattern: string): string {
+export function effective(pattern: string): string {
   const [rule = ""] = singleLine(String(pattern)).split("#", 1);
   return rule
     .trim()

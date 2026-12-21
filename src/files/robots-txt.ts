@@ -1,6 +1,6 @@
 import type { WellKnownFile } from "../well-known-file.js";
 import { singleLine } from "../line.js";
-import { reopens } from "../robots/pattern.js";
+import { effective, reopens } from "../robots/pattern.js";
 import { RobotsPolicy } from "../robots/robots-policy.js";
 
 type RobotsRule = { type: "allow" | "disallow"; path: string };
@@ -36,6 +36,8 @@ export interface RobotsTxtConfig {
  * Leak guarantee: {@link RobotsTxt.protect} appends a Disallow to EVERY group
  * (current and future) and refuses to ever emit an Allow that re-opens a
  * protected path, in any spelling ("/admin", "/admin*", "/admin/", "/*admin").
+ * Crawlers that no group names are covered too: without a "*" group, one that
+ * holds only the protected paths is written last.
  * A narrower Allow such as "/admin/public" is your own decision and is written.
  * So an admin path registered via protect() can never be Allowed for one bot by
  * accident — the motivating robots.txt leak bug becomes structurally impossible.
@@ -92,12 +94,7 @@ export class RobotsTxt implements WellKnownFile {
     let list = (Array.isArray(agents) ? agents : [agents]).map(String);
     if (list.length === 0) list = ["*"];
 
-    const rules: RobotsRule[] = this.protectedPaths.map((p) => ({
-      type: "disallow",
-      path: p,
-    }));
-
-    this.groups.push({ agents: list, rules });
+    this.groups.push({ agents: list, rules: this.protectedRules() });
     this.cursor = this.groups.length - 1;
     return this;
   }
@@ -182,14 +179,15 @@ export class RobotsTxt implements WellKnownFile {
 
   render(): string {
     const lines: string[] = [];
+    const groups = this.writtenGroups();
 
-    if (this.groups.length === 0) {
+    if (groups.length === 0) {
       // A useful, safe default: allow everyone everything.
       lines.push("User-agent: *");
       lines.push("Disallow:");
     }
 
-    this.groups.forEach((group, index) => {
+    groups.forEach((group, index) => {
       if (index > 0) lines.push("");
       for (const agent of group.agents) lines.push("User-agent: " + agent);
       for (const rule of group.rules) {
@@ -225,7 +223,7 @@ export class RobotsTxt implements WellKnownFile {
   validate(): string[] {
     const issues: string[] = [];
 
-    if (this.groups.length === 0) {
+    if (this.writtenGroups().length === 0) {
       issues.push("robots.txt has no user-agent groups");
     }
 
@@ -245,6 +243,21 @@ export class RobotsTxt implements WellKnownFile {
     }
 
     return issues;
+  }
+
+  /**
+   * The declared groups, plus a "*" group for the protected paths when no group
+   * names every crawler. A crawler no group names would otherwise be free to
+   * fetch them. The added group holds nothing else, so nothing else changes.
+   */
+  private writtenGroups(): RobotsGroup[] {
+    const everyone = this.groups.some((g) => g.agents.some((agent) => effective(agent) === "*"));
+    if (this.protectedPaths.length === 0 || everyone) return this.groups;
+    return [...this.groups, { agents: ["*"], rules: this.protectedRules() }];
+  }
+
+  private protectedRules(): RobotsRule[] {
+    return this.protectedPaths.map((path) => ({ type: "disallow", path }));
   }
 
   private ensureGroup(): number {

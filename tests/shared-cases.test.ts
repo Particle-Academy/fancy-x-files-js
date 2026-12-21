@@ -16,7 +16,7 @@ import {
  * tests/fixtures/shared-cases.json is the same file in the PHP, Node and Python
  * packages. Change all three copies together, and this hash in each suite.
  */
-const SHA256 = "61d9bc1caebebc0c25dde1a5dc39137e102e49856aeefac6f20beb804611df74";
+const SHA256 = "8659d6e161cf55c87348245e91510d0d0277fde5b974125a1724b774b737faf3";
 
 // A Windows checkout may have CRLF line endings; the content is what counts.
 const text = readFileSync(new URL("./fixtures/shared-cases.json", import.meta.url), "utf8")
@@ -28,6 +28,13 @@ const cases = JSON.parse(text) as {
   matching: Array<{ id: string; robots: string; asks: Array<[string, string, boolean]> }>;
   hostile: Array<{ id: string; pattern: Parts; path: Parts; matches: boolean }>;
   injection: Array<{ id: string; class: keyof typeof builders; config: object; render: string }>;
+  default_group: Array<{
+    id: string;
+    config: object;
+    render: string;
+    issues: string[];
+    asks: Array<[string, string, boolean]>;
+  }>;
   protect: Array<{
     id: string;
     protect: string[];
@@ -79,6 +86,17 @@ describe("cases shared with the PHP and Python packages", () => {
       expect(robots.validate()).toEqual([]);
       for (const path of item.blocked) expect(robots.policy().allowed(path), path).toBe(false);
       for (const path of item.open) expect(robots.policy().allowed(path), path).toBe(true);
+    }
+  });
+});
+
+describe("protect() covers crawlers that no group names", () => {
+  it.each(cases.default_group)("$id", ({ config, render, issues, asks }) => {
+    const robots = RobotsTxt.fromArray(config);
+    expect(robots.render()).toBe(render);
+    expect(robots.validate()).toEqual(issues);
+    for (const [path, agent, allowed] of asks) {
+      expect(robots.policy().allowed(path, agent), JSON.stringify([path, agent])).toBe(allowed);
     }
   });
 });

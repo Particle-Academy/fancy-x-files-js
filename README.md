@@ -106,6 +106,8 @@ The motivating bug: a hand-rolled `robots.txt` listed permissive per-AI-bot
 
 - It adds a `Disallow:` for each protected path to **every** group — those
   already defined **and** any group added later.
+- It covers crawlers that **no** group names. Without a `User-agent: *` group, one
+  that holds only the protected paths is written last.
 - It **drops** any `Allow:` that re-opens a protected path and **refuses** to add
   new ones, in any spelling: `/admin`, `/admin*`, `/admin/`, `/admin$`, `/*admin`.
   (`.allow("/admin")` after `.protect("/admin")` is a silent no-op.)
@@ -188,7 +190,7 @@ if (Object.keys(issues).length > 0) {
 
 - `SecurityTxt`: requires ≥1 `Contact` and a future `Expires` (RFC 3339).
 - `Sitemap`: every URL needs a `<loc>`.
-- `RobotsTxt`: needs at least one group; flags a leaked protected `Allow`.
+- `RobotsTxt`: needs at least one group or a protected path; flags a leaked protected `Allow`.
 - `LlmsTxt` / `AgentsTxt`: require a title.
 
 ## License
