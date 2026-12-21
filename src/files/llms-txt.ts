@@ -1,4 +1,5 @@
 import type { WellKnownFile } from "../well-known-file.js";
+import { singleLine } from "../line.js";
 
 export interface LlmsLink {
   title: string;
@@ -19,7 +20,8 @@ export interface LlmsTxtConfig {
 /**
  * Builder for /llms.txt (the llms.txt markdown convention): an H1 title, an
  * optional summary blockquote, free-form details, then sections of curated
- * links.
+ * links. Only the details may span lines; a line break in any other value becomes
+ * a space.
  */
 export class LlmsTxt implements WellKnownFile {
   private titleValue: string;
@@ -82,11 +84,11 @@ export class LlmsTxt implements WellKnownFile {
 
   render(): string {
     const out: string[] = [];
-    out.push("# " + this.titleValue);
+    out.push(singleLine("# " + this.titleValue));
 
     if (this.summaryValue !== null && this.summaryValue !== "") {
       out.push("");
-      out.push("> " + this.summaryValue);
+      out.push(singleLine("> " + this.summaryValue));
     }
 
     if (this.detailsValue !== null && this.detailsValue !== "") {
@@ -96,14 +98,14 @@ export class LlmsTxt implements WellKnownFile {
 
     for (const section of this.sections) {
       out.push("");
-      out.push("## " + section.name);
+      out.push(singleLine("## " + section.name));
       out.push("");
       for (const link of section.links) {
         let line = `- [${link.title}](${link.url})`;
         if (link.notes !== undefined && link.notes !== "") {
           line += ": " + link.notes;
         }
-        out.push(line);
+        out.push(singleLine(line));
       }
     }
 

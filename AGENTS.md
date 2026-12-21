@@ -41,10 +41,15 @@ find it with `search-backend-packages` (stack `node`), then
 
 - **Use `protect("/admin", ...)` for every private path**, not a plain
   `disallow`. It adds a `Disallow:` to every group, including later ones, and
-  refuses any `Allow:` for that path; a per-bot `Allow: /` would otherwise
+  refuses any `Allow:` that re-opens that path (`/admin`, `/admin*`, `/admin/`,
+  `/*admin`). A narrower `/admin/public` is written. A per-bot `Allow: /` would otherwise
   reopen it.
 - **`.allow("/admin")` after `.protect("/admin")` is a silent no-op**, by design.
-- `SecurityTxt` needs at least one `contact` and a FUTURE `expires`.
+- **A line break in a value becomes a space**, so a value cannot add a line. Only
+  `LlmsTxt.details()` and `AgentsTxt.intro()` keep theirs: never pass untrusted
+  text there.
+- `SecurityTxt` needs at least one `contact` and a FUTURE `expires`. `expires()`
+  throws a `RangeError` for something that is not a date.
 - `Sitemap` URLs each need a `<loc>`; `LlmsTxt` / `AgentsTxt` need a title;
   `RobotsTxt` needs at least one group.
 - Run `registry.validate()` in CI and fail on any issue.

@@ -1,3 +1,5 @@
+import { byteLength, matches } from "./pattern.js";
+
 type Rule = { type: "allow" | "disallow"; pattern: string };
 
 /**
@@ -5,7 +7,7 @@ type Rule = { type: "allow" | "disallow"; pattern: string };
  * uses to decide whether it may fetch a path.
  *
  * Precedence (matching Google's documented rules):
- *  - The most specific (longest) matching rule wins.
+ *  - The most specific (longest, in UTF-8 bytes) matching rule wins.
  *  - On a tie between an Allow and a Disallow of equal length, Allow wins.
  *  - Rules from the user-agent-specific group are used if one matches the UA;
  *    otherwise the "*" group applies.
@@ -79,9 +81,9 @@ export class RobotsPolicy {
 
       // An empty Disallow value means "allow everything" — never matches a path.
       if (pattern === "") continue;
-      if (!this.matches(pattern, path)) continue;
+      if (!matches(pattern, path)) continue;
 
-      const len = this.specificity(pattern);
+      const len = byteLength(pattern);
 
       if (len > bestLen) {
         bestLen = len;
@@ -113,10 +115,11 @@ export class RobotsPolicy {
     let bestToken: string | null = null;
     let bestLen = -1;
     for (const token of this.groups.keys()) {
-      if (token === "*") continue;
-      if (token !== "" && ua.includes(token) && token.length > bestLen) {
+      if (token === "*" || token === "" || !ua.includes(token)) continue;
+      const len = byteLength(token);
+      if (len > bestLen) {
         bestToken = token;
-        bestLen = token.length;
+        bestLen = len;
       }
     }
 
@@ -124,32 +127,4 @@ export class RobotsPolicy {
 
     return this.groups.get("*") ?? [];
   }
-
-  /** Specificity = length of the literal pattern (Google's "longest match"). */
-  private specificity(pattern: string): number {
-    return pattern.length;
-  }
-
-  /**
-   * Glob-style match: "*" = any chars, "$" (trailing) = end anchor.
-   * A pattern is a prefix match unless anchored with "$".
-   */
-  private matches(pattern: string, path: string): boolean {
-    const anchored = pattern.endsWith("$");
-    const core = anchored ? pattern.slice(0, -1) : pattern;
-
-    const regex =
-      "^" +
-      core
-        .split("*")
-        .map((part) => escapeRegExp(part))
-        .join(".*") +
-      (anchored ? "$" : "");
-
-    return new RegExp(regex).test(path);
-  }
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

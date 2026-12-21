@@ -15,8 +15,17 @@ upgrading.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Changed
 
+- **BREAKING: the longest robots rule is now measured in UTF-8 bytes**, as the PHP
+  package does. Only a robots.txt with non-ASCII paths or user agents can get a
+  different answer. **What to do:** nothing.
+- `*` and `$` treat unusual line breaks in a path as the PHP package does. A real
+  URL path has none. Nothing to do.
+- Tests: `tests/fixtures/shared-cases.json` holds the matching, line-break and
+  `protect()` cases that the PHP, Node and Python packages all run. Nothing to do.
 - **CI: the lab-certificate gate verifies against the lab's rotated key list.**
   The lab's first signing key is retired: certificates it already issued still
   verify, and nothing new it signs ever can. Consumers do nothing.
@@ -31,9 +40,32 @@ upgrading.
 
 ### Fixed
 
+- **BREAKING: `SecurityTxt.expires()` throws a `RangeError` for something that is
+  not a date**, as the PHP package does. Before, it wrote an `Expires:` line full
+  of `NaN` and `validate()` accepted it. **What to do:** nothing if your date is
+  valid; if this throws, your security.txt was already broken.
 - **`CHANGELOG.md` is now in the published tarball.** `files` did not whitelist it, so npm never shipped it — and this package puts breaking changes in MINOR releases and tells you in the README to read the entry before taking one. The instruction existed for the author, who has the file, and not for the consumer, who is the only one being instructed. Nothing for you to do; the file simply arrives from this release on.
 
 ### Security
+
+- **A crafted robots.txt could stall `RobotsPolicy`**, and with it the process.
+  Rules are now matched without a regular expression, and the time is bounded by
+  the length of the rule times the length of the path.
+  **What to do:** upgrade if you evaluate robots.txt files from other sites.
+- **A value can no longer add lines of its own to a generated file.** In
+  robots.txt, security.txt, llms.txt, humans.txt and ai.txt, each run of line
+  breaks inside a single-line value is now written as one space. Before, a value
+  from a user or a CMS could add its own `Allow:`, `Policy:` or link line. The
+  llms.txt `details` and the ai.txt `intro` stay multi-line, and sitemap.xml was
+  already escaped.
+  **What to do:** upgrade if any value comes from outside your code. If you put
+  line breaks in a value on purpose, move that text into `details` or `intro`.
+- **BREAKING: `protect()` now drops every `Allow` that re-opens the path**, not
+  only the exact same text. After `protect("/admin")`, `Allow: /admin*`,
+  `/admin/`, `/admin$` and `/*admin` are dropped too. A narrower rule such as
+  `Allow: /admin/public` is still written, because that is a decision you made.
+  **What to do:** nothing, unless you relied on one of those wider rules. Then use
+  `disallow("/admin")` instead of `protect("/admin")`.
 
 - Patch the Vite development dependency tree for GHSA-p4f5-76q4-ffq7; dev-server only; the published package is unchanged.
 

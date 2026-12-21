@@ -1,4 +1,6 @@
 import type { WellKnownFile } from "../well-known-file.js";
+import { singleLine } from "../line.js";
+import { reopens } from "../robots/pattern.js";
 import { RobotsPolicy } from "../robots/robots-policy.js";
 
 type RobotsRule = { type: "allow" | "disallow"; path: string };
@@ -32,7 +34,9 @@ export interface RobotsTxtConfig {
  * `Sitemap:` lines at the end.
  *
  * Leak guarantee: {@link RobotsTxt.protect} appends a Disallow to EVERY group
- * (current and future) and refuses to ever emit an Allow for a protected path.
+ * (current and future) and refuses to ever emit an Allow that re-opens a
+ * protected path, in any spelling ("/admin", "/admin*", "/admin/", "/*admin").
+ * A narrower Allow such as "/admin/public" is your own decision and is written.
  * So an admin path registered via protect() can never be Allowed for one bot by
  * accident — the motivating robots.txt leak bug becomes structurally impossible.
  */
@@ -114,7 +118,7 @@ export class RobotsTxt implements WellKnownFile {
   allow(...paths: string[]): this {
     const group = this.ensureGroup();
     for (const path of paths) {
-      // A protected path can never be Allowed — silently dropped so a
+      // A protected path can never be re-opened — silently dropped so a
       // copy-pasted allow list can't reopen /admin for one bot.
       if (this.isProtected(path)) continue;
       this.groups[group]!.rules.push({ type: "allow", path });
@@ -141,8 +145,8 @@ export class RobotsTxt implements WellKnownFile {
 
   /**
    * Protect one or more paths: add a Disallow to EVERY group — those already
-   * defined and any added later — and bar them from ever being Allowed. This is
-   * how an admin path is kept out of every bot's Allow list.
+   * defined and any added later — and bar any Allow that would re-open them. This
+   * is how an admin path is kept out of every bot's Allow list.
    */
   protect(...paths: string[]): this {
     for (const path of paths) {
@@ -150,9 +154,9 @@ export class RobotsTxt implements WellKnownFile {
       this.protectedPaths.push(path);
 
       for (const group of this.groups) {
-        // Drop any existing Allow for this path…
+        // Drop any existing Allow that re-opens this path…
         group.rules = group.rules.filter(
-          (rule) => !(rule.type === "allow" && rule.path === path),
+          (rule) => !(rule.type === "allow" && reopens(rule.path, path)),
         );
         // …and ensure a Disallow exists.
         const hasDisallow = group.rules.some(
@@ -207,7 +211,7 @@ export class RobotsTxt implements WellKnownFile {
       for (const url of this.sitemaps) lines.push("Sitemap: " + url);
     }
 
-    return lines.join("\n") + "\n";
+    return lines.map(singleLine).join("\n") + "\n";
   }
 
   /**
@@ -249,7 +253,7 @@ export class RobotsTxt implements WellKnownFile {
   }
 
   private isProtected(path: string): boolean {
-    return this.protectedPaths.includes(path);
+    return this.protectedPaths.some((guarded) => reopens(path, guarded));
   }
 }
 

@@ -15,8 +15,15 @@ This is the Node / TypeScript mirror of the PHP `particle-academy/fancy-x-files`
   `humans-txt`, `sitemap`, `agents-txt`, each with a `fromArray(config)`.
 - `src/registry.ts` — the `Registry`.
 - `src/robots/` — `RobotsPolicy` (the default-open evaluator) and `HonorsRobots`.
+- `src/robots/pattern.ts` — matching one path rule, and `reopens()`, which
+  `protect()` uses. No regular expressions for matching: the rules come from
+  strangers.
+- `src/line.ts` — line breaks to one space. Every rendered line that holds a value
+  goes through it.
 - `src/serve.ts` — `wellKnownResponse` / `toResponse`.
-- `tests/` — vitest suites.
+- `tests/` — vitest suites. `tests/fixtures/shared-cases.json` is identical in the
+  PHP, Node and Python packages. Change all copies together, with the SHA-256 each
+  suite asserts.
 
 Zero runtime dependencies, and isomorphic: it must keep running in Node, edge
 runtimes / workers, Next.js route handlers and Astro endpoints.

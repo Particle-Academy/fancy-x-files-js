@@ -1,4 +1,5 @@
 import type { WellKnownFile } from "../well-known-file.js";
+import { singleLine } from "../line.js";
 
 type AgentsLine = { label: string; value: string };
 
@@ -17,7 +18,8 @@ export interface AgentsTxtConfig {
  * Builder for an agents / AI manifest — the llms.txt-adjacent file that tells
  * autonomous agents what they may do, how to identify themselves, and where the
  * policy lives. Served at /ai.txt by default; the path is configurable so a host
- * can also expose it at /.well-known/agents.md.
+ * can also expose it at /.well-known/agents.md. Only the intro may span lines; a
+ * line break in any other value becomes a space.
  */
 export class AgentsTxt implements WellKnownFile {
   private titleValue: string;
@@ -91,7 +93,7 @@ export class AgentsTxt implements WellKnownFile {
 
   render(): string {
     const out: string[] = [];
-    out.push("# " + this.titleValue);
+    out.push(singleLine("# " + this.titleValue));
 
     if (this.introValue !== null && this.introValue !== "") {
       out.push("");
@@ -101,7 +103,7 @@ export class AgentsTxt implements WellKnownFile {
     if (this.lines.length > 0) {
       out.push("");
       for (const line of this.lines) {
-        out.push("- " + line.label + ": " + line.value);
+        out.push(singleLine("- " + line.label + ": " + line.value));
       }
     }
 

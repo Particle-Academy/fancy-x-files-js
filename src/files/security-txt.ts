@@ -1,4 +1,5 @@
 import type { WellKnownFile } from "../well-known-file.js";
+import { singleLine } from "../line.js";
 
 /** JSON-friendly config accepted by {@link SecurityTxt.fromArray}. */
 export interface SecurityTxtConfig {
@@ -62,9 +63,16 @@ export class SecurityTxt implements WellKnownFile {
     return this;
   }
 
-  /** @param when A Date or any string parseable by `new Date(...)`. */
+  /**
+   * @param when A Date or any string parseable by `new Date(...)`.
+   * @throws RangeError when it is not a date.
+   */
   expires(when: Date | string): this {
-    this.expiresAt = when instanceof Date ? when : new Date(when);
+    const date = when instanceof Date ? when : new Date(when);
+    if (Number.isNaN(date.getTime())) {
+      throw new RangeError(`security.txt expires is not a date: ${String(when)}`);
+    }
+    this.expiresAt = date;
     return this;
   }
 
@@ -114,7 +122,7 @@ export class SecurityTxt implements WellKnownFile {
     if (this.policyValue !== null) lines.push("Policy: " + this.policyValue);
     if (this.hiringValue !== null) lines.push("Hiring: " + this.hiringValue);
 
-    return lines.join("\n") + "\n";
+    return lines.map(singleLine).join("\n") + "\n";
   }
 
   validate(): string[] {
@@ -126,6 +134,8 @@ export class SecurityTxt implements WellKnownFile {
 
     if (this.expiresAt === null) {
       issues.push("security.txt requires an Expires field");
+    } else if (Number.isNaN(this.expiresAt.getTime())) {
+      issues.push("security.txt Expires is not a valid date");
     } else if (this.expiresAt.getTime() <= Date.now()) {
       issues.push("security.txt Expires is in the past — update it");
     }
