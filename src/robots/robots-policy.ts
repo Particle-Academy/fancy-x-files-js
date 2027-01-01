@@ -16,57 +16,43 @@ type Rule = { type: "allow" | "disallow"; pattern: string };
  * Wildcards "*" (any run of characters) and "$" (end-of-path anchor) are honored.
  */
 export class RobotsPolicy {
-  /** Lowercased user-agent token => ordered rules. */
-  private constructor(private readonly groups: Map<string, Rule[]>) {}
+  /** Lowercased agent tokens reference rule blocks, never expanded copies. */
+  private constructor(private readonly groups: Map<string, number[]>, private readonly blocks: Rule[][]) {}
 
   static parse(robotsTxt: string): RobotsPolicy {
-    const groups = new Map<string, Rule[]>();
-
-    let currentAgents: string[] = [];
-    // Whether we just saw a rule line (so a new User-agent starts a fresh block).
+    const groups = new Map<string, number[]>();
+    const blocks: Rule[][] = [];
+    let currentAgents = new Set<string>();
+    let currentBlock: number | null = null;
     let sawRule = false;
 
     for (const rawLine of robotsTxt.split(/\r\n|\r|\n/)) {
-      // Strip a trailing "#" comment. Done with indexOf/slice rather than a
-      // regex so an externally-fetched robots.txt can't trigger regex
-      // backtracking (CodeQL js/polynomial-redos).
       const hash = rawLine.indexOf("#");
       const line = (hash === -1 ? rawLine : rawLine.slice(0, hash)).trim();
       if (line === "") continue;
-
       const colon = line.indexOf(":");
       if (colon === -1) continue;
-
       const field = line.slice(0, colon).trim().toLowerCase();
       const value = line.slice(colon + 1).trim();
-
       if (field === "user-agent") {
-        if (sawRule) {
-          // A User-agent line after rules begins a new group block.
-          currentAgents = [];
-          sawRule = false;
-        }
+        if (sawRule) { currentAgents = new Set(); currentBlock = null; sawRule = false; }
         const agent = value.toLowerCase();
-        currentAgents.push(agent);
+        currentAgents.add(agent);
         if (!groups.has(agent)) groups.set(agent, []);
         continue;
       }
-
       if (field === "allow" || field === "disallow") {
         sawRule = true;
-        if (currentAgents.length === 0) {
-          // Rule before any User-agent — attribute to "*".
-          currentAgents = ["*"];
-          if (!groups.has("*")) groups.set("*", []);
+        if (currentBlock === null) {
+          if (currentAgents.size === 0) { currentAgents.add("*"); if (!groups.has("*")) groups.set("*", []); }
+          currentBlock = blocks.length;
+          blocks.push([]);
+          for (const agent of currentAgents) groups.get(agent)!.push(currentBlock);
         }
-        for (const agent of currentAgents) {
-          (groups.get(agent) ?? []).push({ type: field, pattern: value });
-        }
+        blocks[currentBlock]!.push({type:field, pattern:value});
       }
-      // Other fields (Sitemap, Host, Crawl-delay) are irrelevant to access.
     }
-
-    return new RobotsPolicy(groups);
+    return new RobotsPolicy(groups, blocks);
   }
 
   /** Is `path` fetchable by `userAgent`? Default-open. */
@@ -105,7 +91,7 @@ export class RobotsPolicy {
    * Resolve the rule set for a user-agent: exact match, else longest matching
    * token (substring of the UA), else the "*" group, else none.
    */
-  private rulesFor(userAgent: string): Rule[] {
+  private blockIndexesFor(userAgent: string): number[] {
     const ua = userAgent.toLowerCase();
 
     const exact = this.groups.get(ua);
@@ -127,4 +113,9 @@ export class RobotsPolicy {
 
     return this.groups.get("*") ?? [];
   }
+
+  private *rulesFor(userAgent: string): Iterable<Rule> {
+    for (const index of this.blockIndexesFor(userAgent)) yield* this.blocks[index]!;
+  }
+
 }

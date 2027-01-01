@@ -196,3 +196,9 @@ if (Object.keys(issues).length > 0) {
 ## License
 
 MIT.
+
+
+Robots parsing stores each rule block once even when it names several agents.
+The selected agent, longest-match rule and Allow tie-breaking behavior are
+unchanged. Parsing does not impose a new input-size limit; apply a download or
+request-size limit in your host when fetching files from other people.
