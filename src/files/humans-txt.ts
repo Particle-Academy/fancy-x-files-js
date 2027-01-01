@@ -1,3 +1,4 @@
+import { singleLine } from "../line.js";
 import type { WellKnownFile } from "../well-known-file.js";
 
 export interface HumansEntry {
@@ -81,7 +82,7 @@ export class HumansTxt implements WellKnownFile {
       }
     });
 
-    return out.join("\n") + "\n";
+    return out.map(singleLine).join("\n") + "\n";
   }
 
   validate(): string[] {

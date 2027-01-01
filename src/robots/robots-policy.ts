@@ -1,3 +1,5 @@
+import { matches } from "./pattern.js";
+
 type Rule = { type: "allow" | "disallow"; pattern: string };
 
 /**
@@ -65,7 +67,7 @@ export class RobotsPolicy {
 
       // An empty Disallow value means "allow everything" — never matches a path.
       if (pattern === "") continue;
-      if (!this.matches(pattern, path)) continue;
+      if (!matches(pattern, path)) continue;
 
       const len = this.specificity(pattern);
 
@@ -120,26 +122,4 @@ export class RobotsPolicy {
     return pattern.length;
   }
 
-  /**
-   * Glob-style match: "*" = any chars, "$" (trailing) = end anchor.
-   * A pattern is a prefix match unless anchored with "$".
-   */
-  private matches(pattern: string, path: string): boolean {
-    const anchored = pattern.endsWith("$");
-    const core = anchored ? pattern.slice(0, -1) : pattern;
-
-    const regex =
-      "^" +
-      core
-        .split("*")
-        .map((part) => escapeRegExp(part))
-        .join(".*") +
-      (anchored ? "$" : "");
-
-    return new RegExp(regex).test(path);
-  }
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

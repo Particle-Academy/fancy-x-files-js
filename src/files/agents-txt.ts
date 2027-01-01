@@ -1,3 +1,4 @@
+import { singleLine } from "../line.js";
 import type { WellKnownFile } from "../well-known-file.js";
 
 type AgentsLine = { label: string; value: string };
@@ -91,7 +92,7 @@ export class AgentsTxt implements WellKnownFile {
 
   render(): string {
     const out: string[] = [];
-    out.push("# " + this.titleValue);
+    out.push(singleLine("# " + this.titleValue));
 
     if (this.introValue !== null && this.introValue !== "") {
       out.push("");
@@ -101,7 +102,7 @@ export class AgentsTxt implements WellKnownFile {
     if (this.lines.length > 0) {
       out.push("");
       for (const line of this.lines) {
-        out.push("- " + line.label + ": " + line.value);
+        out.push(singleLine("- " + line.label + ": " + line.value));
       }
     }
 

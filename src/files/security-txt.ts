@@ -1,3 +1,4 @@
+import { singleLine } from "../line.js";
 import type { WellKnownFile } from "../well-known-file.js";
 
 /** JSON-friendly config accepted by {@link SecurityTxt.fromArray}. */
@@ -114,7 +115,7 @@ export class SecurityTxt implements WellKnownFile {
     if (this.policyValue !== null) lines.push("Policy: " + this.policyValue);
     if (this.hiringValue !== null) lines.push("Hiring: " + this.hiringValue);
 
-    return lines.join("\n") + "\n";
+    return lines.map(singleLine).join("\n") + "\n";
   }
 
   validate(): string[] {

@@ -1,3 +1,4 @@
+import { singleLine } from "../line.js";
 import type { WellKnownFile } from "../well-known-file.js";
 
 export interface LlmsLink {
@@ -82,11 +83,11 @@ export class LlmsTxt implements WellKnownFile {
 
   render(): string {
     const out: string[] = [];
-    out.push("# " + this.titleValue);
+    out.push(singleLine("# " + this.titleValue));
 
     if (this.summaryValue !== null && this.summaryValue !== "") {
       out.push("");
-      out.push("> " + this.summaryValue);
+      out.push(singleLine("> " + this.summaryValue));
     }
 
     if (this.detailsValue !== null && this.detailsValue !== "") {
@@ -96,14 +97,14 @@ export class LlmsTxt implements WellKnownFile {
 
     for (const section of this.sections) {
       out.push("");
-      out.push("## " + section.name);
+      out.push(singleLine("## " + section.name));
       out.push("");
       for (const link of section.links) {
         let line = `- [${link.title}](${link.url})`;
         if (link.notes !== undefined && link.notes !== "") {
           line += ": " + link.notes;
         }
-        out.push(line);
+        out.push(singleLine(line));
       }
     }
 

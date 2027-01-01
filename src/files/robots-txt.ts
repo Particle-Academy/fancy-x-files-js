@@ -1,3 +1,4 @@
+import { singleLine } from "../line.js";
 import type { WellKnownFile } from "../well-known-file.js";
 import { RobotsPolicy } from "../robots/robots-policy.js";
 
@@ -207,7 +208,7 @@ export class RobotsTxt implements WellKnownFile {
       for (const url of this.sitemaps) lines.push("Sitemap: " + url);
     }
 
-    return lines.join("\n") + "\n";
+    return lines.map(singleLine).join("\n") + "\n";
   }
 
   /**
