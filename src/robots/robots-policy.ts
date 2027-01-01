@@ -27,6 +27,7 @@ export class RobotsPolicy {
     let sawRule = false;
 
     for (const rawLine of robotsTxt.split(/\r\n|\r|\n/)) {
+      // indexOf/slice, not a regex: a fetched robots.txt must not cause backtracking.
       const hash = rawLine.indexOf("#");
       const line = (hash === -1 ? rawLine : rawLine.slice(0, hash)).trim();
       if (line === "") continue;
