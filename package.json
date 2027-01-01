@@ -1,7 +1,7 @@
 {
   "name": "@particle-academy/fancy-x-files",
-  "version": "0.1.2",
-  "description": "Zero-dependency, isomorphic manager for the well-known files every modern web app owes bots and agents \u2014 robots.txt, security.txt, llms.txt, humans.txt, sitemap.xml, ai.txt. The Node/TypeScript mirror of the PHP particle-academy/fancy-x-files. Includes a leak-proof robots.txt builder and a default-open RobotsPolicy evaluator.",
+  "version": "0.1.3",
+  "description": "Zero-dependency, isomorphic manager for the well-known files every modern web app owes bots and agents — robots.txt, security.txt, llms.txt, humans.txt, sitemap.xml, ai.txt. The Node/TypeScript mirror of the PHP particle-academy/fancy-x-files. Includes a leak-proof robots.txt builder and a default-open RobotsPolicy evaluator.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Particle-Academy/fancy-x-files-js.git"
